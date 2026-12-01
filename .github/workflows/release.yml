@@ -21,8 +21,15 @@ jobs:
           TAG="${GITHUB_REF_NAME}"
           VERSION="${TAG#v}"
 
-          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
-          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          # KDS release line of the image (#31); build.yml tags it the same way (.github/actions/image-tags)
+          LINE="$(sed -nE 's/^ARG KDS_LINE=([0-9]{4})$/\1/p' validator/Dockerfile)"
+          [ -n "$LINE" ] || { echo "::error::ARG KDS_LINE missing in validator/Dockerfile"; exit 1; }
+
+          {
+            echo "tag=${TAG}"
+            echo "version=${VERSION}"
+            echo "line=${LINE}"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Release
         uses: softprops/action-gh-release@v2
@@ -34,15 +41,19 @@ jobs:
           body: |
             ## MII FHIR Validator ${{ steps.prep-version.outputs.tag }}
 
-            ### Docker Image
+            ### Docker Image (KDS ${{ steps.prep-version.outputs.line }})
+
+            This release is published for the KDS ${{ steps.prep-version.outputs.line }} release line. Pin the exact version:
 
             ```bash
-            docker pull ghcr.io/${{ github.repository }}:${{ steps.prep-version.outputs.version }}
+            docker pull ghcr.io/${{ github.repository }}:${{ steps.prep-version.outputs.version }}-kds${{ steps.prep-version.outputs.line }}
             ```
 
-            Or update the image tag in `docker-compose.yml`:
+            Or follow the line with the floating tag `kds${{ steps.prep-version.outputs.line }}`, which moves to each new release of this line.
+
+            In `docker-compose.yml`:
             ```yaml
-            image: ghcr.io/${{ github.repository }}:${{ steps.prep-version.outputs.version }}
+            image: ghcr.io/${{ github.repository }}:${{ steps.prep-version.outputs.version }}-kds${{ steps.prep-version.outputs.line }}
             ```
 
             ### Changes

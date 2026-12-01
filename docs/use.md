@@ -2,7 +2,9 @@
 
 ## Starting the Service
 
-For validation against the **2026 MII Core Data Set IGs**, use release **`v0.0.1-alpha.10`** (Docker image tag `0.0.1-alpha.10`). See [Pre-configured Implementation Guides](overview.md#pre-configured-implementation-guides) for the complete package list and the agreed microbiology and ICU version exceptions.
+For validation against the **2026 MII Core Data Set IGs**, use release **`v0.0.1-alpha.10`** (Docker image tag `0.0.1-alpha.10`). Later releases carry the KDS release line in the image tag (`<version>-kds2026`, or the floating `kds2026`); see [Selecting the KDS Release Line](overview.md#selecting-the-kds-release-line), and [Pre-configured Implementation Guides](overview.md#pre-configured-implementation-guides) for the complete package list and the agreed microbiology and ICU version exceptions.
+
+Leave `IG_PARAMS` unset in `.env` so the image tag alone selects the IGs. If your `.env` was copied from an older `.env.default`, comment out its `IG_PARAMS` line.
 
 ### Blaze Profile (Default)
 
@@ -108,7 +110,7 @@ For multiple IGs:
 ADDITIONAL_IG_PARAMS="-ig /igs/package1.tgz -ig /igs/package2.tgz"
 ```
 
-To **replace** the default MII IGs instead, set `IG_PARAMS`. It must then list every IG you need, the MII IGs included; IGs that are left out are not loaded.
+To **replace** the default MII IGs instead, set `IG_PARAMS`. It must then list every IG you need, the MII IGs included; IGs that are left out are not loaded. The list then stays the same in every image, so a new image of another KDS line no longer changes the IGs.
 
 ## Offline Operation
 

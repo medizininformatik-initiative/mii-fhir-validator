@@ -22,9 +22,59 @@ jobs:
         with:
           lfs: true
             
+      # Image tag rules (#31): the shared action with explicit versions, nothing is pushed.
+      # The release path (empty version: metadata-action reads the pushed Git tag) is not
+      # exercised here; push-image uses the same action.
+      - name: Image tags for a prerelease
+        id: tags-pre
+        uses: ./.github/actions/image-tags
+        with:
+          image: ghcr.io/${{ github.repository }}
+          version: v0.0.1-alpha.11
+
+      - name: Image tags for a 0.x release
+        id: tags-zero
+        uses: ./.github/actions/image-tags
+        with:
+          image: ghcr.io/${{ github.repository }}
+          version: v0.0.1
+
+      - name: Image tags for a release
+        id: tags-rel
+        uses: ./.github/actions/image-tags
+        with:
+          image: ghcr.io/${{ github.repository }}
+          version: v1.2.3
+
+      - name: Check the image tag rules
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}
+          LINE: ${{ steps.tags-pre.outputs.kds-line }}
+          PRE: ${{ steps.tags-pre.outputs.tags }}
+          ZERO: ${{ steps.tags-zero.outputs.tags }}
+          REL: ${{ steps.tags-rel.outputs.tags }}
+        run: |
+          # expect_tags <case> <full refs> <bare tags without the sha tag...>
+          expect_tags() {
+            local name="$1" refs="$2" got want; shift 2
+            if grep -vqF "$IMAGE:" <<<"$refs"; then echo "ERROR $name: tag outside $IMAGE:"; echo "$refs"; exit 1; fi
+            got="$(sort <<<"${refs//"$IMAGE:"/}")"
+            # Every tag is exactly kds<line> or ends in -kds<line>: no latest, no unsuffixed tag.
+            if grep -vxE "kds$LINE|.+-kds$LINE" <<<"$got"; then echo "ERROR $name: tags above lack the KDS line"; exit 1; fi
+            if [ "$(grep -cxE "sha-[0-9a-f]{7}-kds$LINE" <<<"$got")" -ne 1 ]; then echo "ERROR $name: no single sha tag"; echo "$got"; exit 1; fi
+            want="$(printf '%s\n' "$@" | sort)"
+            if [ "$(grep -vxE "sha-[0-9a-f]{7}-kds$LINE" <<<"$got")" != "$want" ]; then
+              echo "ERROR $name: unexpected tags"; diff <(echo "$want") <(grep -vxE "sha-[0-9a-f]{7}-kds$LINE" <<<"$got"); exit 1
+            fi
+            echo "ok: $name -> $(tr '\n' ' ' <<<"$got")"
+          }
+          expect_tags v0.0.1-alpha.11 "$PRE" "0.0.1-alpha.11-kds$LINE" "kds$LINE"
+          expect_tags v0.0.1 "$ZERO" "0.0.1-kds$LINE" "0.0-kds$LINE" "0-kds$LINE" "kds$LINE"
+          expect_tags v1.2.3 "$REL" "1.2.3-kds$LINE" "1.2-kds$LINE" "1-kds$LINE" "kds$LINE"
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
-      
+
       - name: Build and export to Docker
         uses: docker/build-push-action@v7
         with:
@@ -275,20 +325,12 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       
       - name: Docker meta
+        # Tag rules (#31) live in the action and are tested in the build job.
         id: meta
-        uses: docker/metadata-action@v6
+        uses: ./.github/actions/image-tags
         with:
-          images: ghcr.io/${{ github.repository }}
-          tags: |
-            type=schedule
-            type=ref,event=branch
-            type=ref,event=pr
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=semver,pattern={{major}}
-            type=sha
-            type=raw,value=latest,enable={{is_default_branch}}
-      
+          image: ghcr.io/${{ github.repository }}
+
       - name: Build and push
         uses: docker/build-push-action@v7
         with:

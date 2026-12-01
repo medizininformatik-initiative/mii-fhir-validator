@@ -24,6 +24,7 @@ For access to the **MII Service Unit Terminology Server** (`ontoserver.mii-terms
    cd mii-fhir-validator
    ```
    The `docker-compose.yml` in this repository is the canonical configuration. It references the pre-built image from GHCR and is kept in sync with the validator image.
+   Each image contains the IGs of one MII KDS release line; releases after `0.0.1-alpha.10` carry it in the tag (`<version>-kds2026`, or the floating `kds2026`). See [Selecting the KDS Release Line](docs/overview.md#selecting-the-kds-release-line).
 
 2. **Add SNOMED CT release files (required for validation):**
    ```bash
@@ -39,7 +40,7 @@ For access to the **MII Service Unit Terminology Server** (`ontoserver.mii-terms
    This downloads CodeSystems and ValueSets that will be loaded into Blaze.
 
 4. **Add Implementation Guides (optional):**
-   Place your offline IG package files (`.tgz`) in the `igs/` directory and reference them in `IG_PARAMS` (e.g. `-ig /igs/your-package.tgz`).
+   Place your offline IG package files (`.tgz`) in the `igs/` directory and reference them in `ADDITIONAL_IG_PARAMS` (e.g. `-ig /igs/your-package.tgz`), which keeps the image's MII IGs.
 
 5. **Configure environment variables (optional):**
    ```bash
@@ -96,7 +97,7 @@ Configuration is split into two tiers:
 
 **Set via `.env` (required for basic use):**
 - `JAVA_OPTS` - JVM memory settings (default: `-Xmx16g`)
-- `IG_PARAMS` - Implementation Guides to load (e.g., `-ig package#version`); replaces the image's default IG list
+- `IG_PARAMS` - Implementation Guides to load (e.g., `-ig package#version`); replaces the image's default IG list, the IGs of its KDS release line. Leave it unset unless you need another list; in a `.env` copied from `.env.default` up to `v0.0.1-alpha.10`, comment out its `IG_PARAMS` line
 - `ADDITIONAL_IG_PARAMS` - Implementation Guides loaded in addition to `IG_PARAMS` or, if unset, the image's default IGs (e.g., `-ig hl7.fhir.us.cqfmeasures#5.0.0`)
 
 **Optional forward proxy settings:**
