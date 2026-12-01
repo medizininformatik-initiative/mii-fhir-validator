@@ -1,5 +1,5 @@
 FROM alpine:3.24 AS fetch-validator
-ARG VALIDATOR_VERSION=6.9.11
+ARG VALIDATOR_VERSION=7.0.4
 RUN wget -O /validator_cli.jar \
   https://github.com/hapifhir/org.hl7.fhir.core/releases/download/${VALIDATOR_VERSION}/validator_cli.jar
 

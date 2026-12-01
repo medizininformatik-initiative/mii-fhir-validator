@@ -77,8 +77,8 @@ paths:
         - Use the `Content-Type` header to specify the format of the submitted resource (JSON or XML).
         - Use the `Accept` header to specify the desired response format.
         - Use the `profile` query parameter to validate against additional StructureDefinition canonical URLs, one URL per occurrence (`?profile=A&profile=B`). The profiles declared in `meta.profile` of the resource are always checked.
-        - Unknown query parameters and invalid values are rejected with `400 Bad Request`. Parameter names and enum values are case-sensitive unless stated otherwise.
-        - The parameters below are the ones relevant for MII validation. The FHIR Validator CLI accepts further parameters (e.g. `jurisdiction`, `maxValidationMessages`, `validationTimeout`); see its documentation.
+        - Unknown query parameters, invalid values and a `profile` that is not in the loaded IGs are rejected with `400 Bad Request`. Parameter names and enum values are case-sensitive unless stated otherwise.
+        - The parameters below are the ones relevant for MII validation. The FHIR Validator CLI accepts further parameters (e.g. `jurisdiction`, `maxValidationMessages`, `validationTimeout`, or `codeSystemValidationSizeLimit`: how many concepts of a CodeSystem supplement or a ValueSet include are checked when validating CodeSystem and ValueSet resources, default 1000, 0 = no limit); see its documentation.
 
         | Severity | Meaning |
         |---|---|
@@ -238,7 +238,7 @@ paths:
                     }
         "400":
           description: |
-            Bad Request: an unknown query parameter (`Unable to process param <name>=<value>`) or an invalid value (e.g. `No enum constant …` for a wrongly cased `bestPractice`).
+            Bad Request: an unknown query parameter (`Unable to process param <name>=<value>`), an invalid value (e.g. `No enum constant …` for a wrongly cased `bestPractice`), or a `profile` URL that is not in the loaded IGs (`Unable to resolve profile …`, issue code `not-found`; load the IG that defines it).
           content:
             application/fhir+json:
               schema:
@@ -247,7 +247,7 @@ paths:
           description: Method not allowed. Only POST is supported.
         "500":
           description: >-
-            Validation could not be run, e.g. a `profile` URL that is not in the loaded IGs (`Validation failed: Unable to resolve profile …`).
+            Validation could not be run because of an internal error (`Validation failed: …`).
           content:
             application/fhir+json:
               schema:

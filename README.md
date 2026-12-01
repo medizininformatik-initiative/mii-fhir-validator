@@ -100,7 +100,7 @@ Configuration is split into two tiers:
 - `ADDITIONAL_IG_PARAMS` - Implementation Guides loaded in addition to `IG_PARAMS` or, if unset, the image's default IGs (e.g., `-ig hl7.fhir.us.cqfmeasures#5.0.0`)
 
 **Optional forward proxy settings:**
-- `FORWARD_PROXY_HOST` - Forward proxy hostname or IP address, without a URL scheme
+- `FORWARD_PROXY_HOST` - Forward proxy hostname or IP address, without a URL scheme; use the IP address if the hostname resolves to a private address (see [Forward Proxy](docs/configuration.md#forward-proxy))
 - `FORWARD_PROXY_PORT` - Forward proxy port; must be set together with `FORWARD_PROXY_HOST`
 - `FORWARD_PROXY_NON_PROXY_HOSTS` - Pipe-separated Java host patterns that bypass the proxy
 

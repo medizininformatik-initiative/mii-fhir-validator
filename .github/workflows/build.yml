@@ -172,6 +172,9 @@ jobs:
           OBS=.github/test-resources/valid-observation.json
           expect 200 -X POST "$V/validateResource?profile=http://hl7.org/fhir/StructureDefinition/Observation&profile=http://hl7.org/fhir/StructureDefinition/vitalsigns" "${FHIR[@]}" -d @"$OBS"
           expect 400 -X POST "$V/validateResource?profiles=http://hl7.org/fhir/StructureDefinition/Observation" "${FHIR[@]}" -d @"$OBS"
+          # A profile that is not in the loaded IGs is a client error (400 since validator 7.0).
+          expect 400 -X POST "$V/validateResource?profile=https://example.org/StructureDefinition/unknown" "${FHIR[@]}" -d @"$OBS"
+          grep -q 'Unable to resolve profile' /tmp/expect-body || { echo "ERROR: unexpected 400 body"; cat /tmp/expect-body; exit 1; }
           expect 405 "$V/validateResource"
           expect 200 "$V/health"
           [ "$(jq -r .status /tmp/expect-body)" = "UP" ] || { echo "ERROR: unexpected /health body"; cat /tmp/expect-body; exit 1; }
@@ -179,9 +182,11 @@ jobs:
           expect 200 "$V/openapi.json"
           PATHS=$(jq -c '.paths | keys' /tmp/expect-body)
           [ "$PATHS" = '["/health","/openapi.json","/validateResource"]' ] || { echo "ERROR: /openapi.json is not our spec: $PATHS"; exit 1; }
-          # Every other context the validator registers (6.9.11; 7.x adds /fhirpath/check), both methods.
+          # Every other context the validator registers (7.0.4, including /fhirpath/check and
+          # /txTest/setup|teardown), both methods.
           for path in /fhirpath /fhirpath/check /matchetype /testdata /loadIG /convert /snapshot /narrative \
-                      /transform /version /compile /docs /redoc /txTest /stop / /validateResource/ /_ready; do
+                      /transform /version /compile /docs /redoc /txTest /txTest/setup /txTest/teardown \
+                      /stop / /validateResource/ /_ready; do
             expect 404 "$V$path"
             expect 404 -X POST "$V$path" "${FHIR[@]}" -d '{}'
           done

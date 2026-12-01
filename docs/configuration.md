@@ -55,7 +55,7 @@ Since validator 6.10, Server-Side Request Forgery (SSRF) protection refuses conn
 
 Allowed values are `true` and `false` in lowercase. Unset or empty means `true`. Any other value stops the container at startup with `Error: TX_SERVER_ALLOW_PRIVATE_NETWORK must be true or false.`
 
-The validator image currently ships validator 6.9.11, which has no SSRF protection and ignores `allowPrivateNetwork`. The setting takes effect once the image moves to 6.10 or later.
+The image ships validator 7.0.4, so the protection is active. Images up to `0.0.1-alpha.9` and those built before the 7.0.4 bump use validator 6.9.11, which has no SSRF protection and ignores `allowPrivateNetwork`.
 
 Don't switch the protection off globally with the validator option `-ssrf-protection-enabled false`. That would also allow private addresses for every URL that validated content points to.
 
@@ -88,7 +88,7 @@ Large bundles and the initial terminology cache warm-up can require significant 
 Outbound HTTP and HTTPS connections made by the validator can optionally be routed through a forward proxy. Leave both `FORWARD_PROXY_HOST` and `FORWARD_PROXY_PORT` unset to retain the default direct-connection behavior.
 
 ```dotenv
-FORWARD_PROXY_HOST="proxy.example.org"
+FORWARD_PROXY_HOST="10.1.2.3"
 FORWARD_PROXY_PORT="3128"
 FORWARD_PROXY_NON_PROXY_HOSTS="localhost|127.*|[::1]|blaze|blaze-terminology|nginx|*.local|*.svc|*.cluster.local"
 ```
@@ -96,6 +96,12 @@ FORWARD_PROXY_NON_PROXY_HOSTS="localhost|127.*|[::1]|blaze|blaze-terminology|ngi
 `FORWARD_PROXY_HOST` must contain only the hostname or IP address, without `http://` or `https://`. Host and port must be configured together. If only one is set, the container exits with an error.
 
 `FORWARD_PROXY_NON_PROXY_HOSTS` uses Java's pipe-separated host pattern syntax. Its default keeps the local Blaze and nginx services, loopback addresses, and common container-orchestration domains outside the forward proxy. The entrypoint translates these settings into the JVM's HTTP and HTTPS proxy properties; no changes to `JAVA_OPTS` are required.
+
+::: warning Use the proxy's IP address
+Since validator 6.10 (the image ships 7.0.4), SSRF protection also checks the proxy itself. If `FORWARD_PROXY_HOST` is a **hostname** that resolves to a private address, which is usual for a proxy inside a hospital network, the validator can't reach anything through it. It stops at startup with `Refusing to fetch from non-public address … for host <proxy>` in the log, and the container exits with code `1`. `TX_SERVER_ALLOW_PRIVATE_NETWORK` doesn't help, because it applies to the terminology server, not to the proxy.
+
+Set `FORWARD_PROXY_HOST` to the proxy's **IP address** instead, for example `FORWARD_PROXY_HOST="10.1.2.3"`. A literal IP isn't looked up, so the check doesn't apply to it. This gives up DNS-based address changes and failover between several proxy addresses: if the proxy's address changes, update the setting and restart the container. A proxy hostname that resolves to a public address is not affected.
+:::
 
 Standard `HTTP_PROXY` and `HTTPS_PROXY` environment variables alone do not configure the Java validator. Use the variables above, or configure the equivalent JVM properties manually in `JAVA_OPTS`.
 
