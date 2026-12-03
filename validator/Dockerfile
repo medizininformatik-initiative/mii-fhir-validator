@@ -8,7 +8,7 @@ FROM mikefarah/yq:4.54.3@sha256:7834187596ad56fd5a81436114e0b0b9dd54c91bb43946d1
 COPY docs/public/openapi.yaml /tmp/openapi.yaml
 RUN yq -o=json '.' /tmp/openapi.yaml > /tmp/openapi.json
 
-FROM eclipse-temurin:17-jre-noble@sha256:01fbc1a9e611a4a5e40655d434de8675525349213fc1a8211bb4fca16886876e
+FROM eclipse-temurin:17-jre-noble@sha256:b24150f4c4a11f4a8b3cc934f3da3b1b9c575982f3c6fa40eae945ca51bdcf62
 
 LABEL org.opencontainers.image.title="MII FHIR Validator"
 LABEL org.opencontainers.image.description="A FHIR validation service pre-configured for MII Implementation Guides"
