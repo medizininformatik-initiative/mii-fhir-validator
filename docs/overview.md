@@ -60,12 +60,30 @@ The validator connects to an nginx reverse proxy that authenticates to the MII S
 
 The Docker image ships with a set of MII IGs and their dependencies pre-cached at build time.
 
+### Selecting the KDS Release Line
+
+Each image bundles the IGs of one **MII Core Data Set (CDS / KDS) release line**, and its tag says which one. Releases after `v0.0.1-alpha.10` are published only with the line in the tag:
+
+| Image tag | Meaning |
+| --- | --- |
+| `<version>-kds2026`, e.g. `0.0.1-alpha.11-kds2026` | One release, 2026 IGs. Pin this for reproducible validation; update the version deliberately. |
+| `kds2026` | Moves to every new release of the 2026 line: validator and image updates, never the IGs of another line. |
+| `<major>.<minor>-kds2026`, `<major>-kds2026` | From the first non-prerelease version on: moves within that version range of the 2026 line. |
+
+There is no `latest` tag and no tag without the line, so updating the image never switches the IG set of another line by accident. A 2027 line (`kds2027`) is planned; its package set and the support period of the 2026 line are not decided yet ([#31](https://github.com/medizininformatik-initiative/mii-fhir-validator/issues/31)). `docker image inspect` shows the line of a local image in the label `de.medizininformatik-initiative.kds-line`.
+
+Images up to and including `0.0.1-alpha.10` carry no line in the tag; they contain the 2026 IGs listed below.
+
+::: warning An IG_PARAMS setting overrides the line
+`IG_PARAMS` replaces the image's IG list, so a `.env` that sets it keeps that list in every image, whatever the tag says. `.env.default` up to `v0.0.1-alpha.10` set `IG_PARAMS` to the full 2026 list; if your `.env` was copied from it, comment that line out. To add IGs to the line's list, use [`ADDITIONAL_IG_PARAMS`](configuration.md#additional-ig-params).
+:::
+
 ### Validating the 2026 MII Core Data Set
 
-Use release **`v0.0.1-alpha.10`** to validate against the **2026 MII Core Data Set (CDS / KDS) Implementation Guides**. Pin the Docker image to this version to retain the 2026 package set when development moves to the 2027 IGs:
+Use the image tag **`kds2026`**, or a pinned `<version>-kds2026`, to validate against the **2026 KDS Implementation Guides**:
 
 ```yaml
-image: ghcr.io/medizininformatik-initiative/mii-fhir-validator:0.0.1-alpha.10
+image: ghcr.io/medizininformatik-initiative/mii-fhir-validator:kds2026
 ```
 
 For the 2026 release line, it was agreed to **pre-apply the microbiology IG from the 2027 release line** and **keep ICU on its 2025 version**. Accordingly, this validator release includes microbiology `2027.0.0-ballot2` and ICU `2025.0.4`. These are intentional exceptions to the 2026 package versions. The consent IG is included at `2026.0.1-rc-4`.
@@ -95,9 +113,8 @@ The following table lists all explicitly configured IG packages in `v0.0.1-alpha
 The release configuration is recorded in:
 
 - [`validator/Dockerfile` at `v0.0.1-alpha.10`](https://github.com/medizininformatik-initiative/mii-fhir-validator/blob/v0.0.1-alpha.10/validator/Dockerfile) — `ARG IG_LIST` defines the IGs baked into the image.
-- [`.env.default` at `v0.0.1-alpha.10`](https://github.com/medizininformatik-initiative/mii-fhir-validator/blob/v0.0.1-alpha.10/.env.default) — `IG_PARAMS` defines the default IGs loaded at runtime via `docker-compose.yml`.
 
-An existing `.env` file can override the image's default package set through `IG_PARAMS`. To use the 2026 set, align that variable with this release's `.env.default`, or leave it unset or empty to use the image defaults.
+The image loads this list at startup unless `IG_PARAMS` is set (see the warning above).
 
 ### Terminology for the 2026 Release
 

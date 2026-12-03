@@ -150,9 +150,9 @@ Allowed values are `true` and `false` in lowercase. Unset or empty means `false`
 
 Space-separated list of `-ig` parameters specifying which Implementation Guides to load. Each entry is in the form `-ig <package-id>#<version>` or `-ig /path/to/package.tgz` for local files.
 
-See [`.env.default`](../.env.default) for the full default list of pre-configured MII IGs.
+**Default:** unset: the image's IG list for its KDS release line (`ARG IG_LIST` in `validator/Dockerfile`; table in [Pre-configured Implementation Guides](overview.md#pre-configured-implementation-guides)).
 
-`IG_PARAMS` replaces that list. To keep the MII IGs and load more, use `ADDITIONAL_IG_PARAMS`.
+`IG_PARAMS` replaces that list, and keeps replacing it in every later image, including one of another KDS line ([Selecting the KDS Release Line](overview.md#selecting-the-kds-release-line)). To keep the MII IGs and load more, use `ADDITIONAL_IG_PARAMS`. `.env.default` up to `v0.0.1-alpha.10` set `IG_PARAMS` to the full 2026 list; comment that line out in a `.env` copied from it.
 
 ---
 
