@@ -55,6 +55,9 @@ docs/                 VitePress site; public/openapi.yaml documents the validato
 - `validator/Dockerfile` downloads `validator_cli.jar` (`VALIDATOR_VERSION`) and runs it once with
   `IG_LIST` and `-tx n/a` to bake all IGs + dependencies into `/app/fhir-cache` (offline start).
   `IG_LIST` becomes `DEFAULT_IG_PARAMS`. `.dockerignore` allowlists the files it COPYs.
+  `ARG KDS_LINE` (e.g. `2026`) names the KDS release line of `IG_LIST` (#31): image label
+  `de.medizininformatik-initiative.kds-line`, and every image tag ends in `-kds<line>` plus the
+  floating `kds<line>`, never `latest` (rules in `.github/actions/image-tags`, tested in `build.yml`).
 - `validator/docker-entrypoint.sh` does all runtime configuration, in this order:
   1. seed `$FHIR_HOME/.fhir/packages` from the baked cache (`FHIR_CACHE_SEED`), else fall back to
      the read-only baked cache (Kubernetes `readOnlyRootFilesystem`);
@@ -81,9 +84,10 @@ docs/                 VitePress site; public/openapi.yaml documents the validato
   `tests/entrypoint/run.sh` that asserts the exit status and the message.
 - A new env var touches: the entrypoint, **both** validator services in `docker-compose.yml`,
   `.env.default`, `README.md`, `docs/configuration.md`.
-- `make check-sync` covers the exact sync points (IG list = `.env.default` = `docs/overview.md`
-  table; compose tag = README/`docs/use.md`; exact BOM pin = docs; SNOMED CT name). Review the
-  surrounding prose in `docs/overview.md` by hand; its 2026 image pin is intentional.
+- `make check-sync` covers the exact sync points (IG list = `docs/overview.md` table, and no
+  active `IG_PARAMS` in `.env.default`, which would pin a KDS line; compose tag ends in
+  `-kds<KDS_LINE>` and = README/`docs/use.md`, which may also name `kds<line>`; exact BOM pin =
+  docs; SNOMED CT name). Review the surrounding prose in `docs/overview.md` by hand.
 - A new validation scenario is a new file in `.github/test-resources/`; CI picks it up.
 
 ## Branches and commits (for the user)

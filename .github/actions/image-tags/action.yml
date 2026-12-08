@@ -1,0 +1,64 @@
+name: Image tags for a KDS release line
+description: >-
+  The one place for the image tag rules (#31). Every tag carries the KDS release line:
+  v0.1.0 -> 0.1.0-kds2026, 0.1-kds2026, 0-kds2026, the floating kds2026 and sha-<short>-kds2026;
+  a prerelease (v0.0.1-alpha.11) gets only its full version, kds2026 and the sha tag.
+  There is no latest and no tag without the line suffix, so a user never switches lines by
+  accident. Outputs are full references (<image>:<tag>, one per line), as build-push-action
+  expects them; strip "<image>:" to compare bare tag names.
+
+inputs:
+  image:
+    required: true
+    description: Image name without tag, e.g. ghcr.io/medizininformatik-initiative/mii-fhir-validator.
+  version:
+    required: false
+    default: ''
+    description: >-
+      Version to tag, e.g. v0.1.0. Empty (the release case): metadata-action takes it from the
+      pushed Git tag; on a branch or PR ref it creates no version tags. Set it only to test the rules.
+  kds-line:
+    required: false
+    default: ''
+    description: KDS release line (year). Empty reads ARG KDS_LINE from validator/Dockerfile.
+
+outputs:
+  tags:
+    description: Full image references, one per line.
+    value: ${{ steps.meta.outputs.tags }}
+  labels:
+    description: OCI labels from metadata-action, one per line.
+    value: ${{ steps.meta.outputs.labels }}
+  kds-line:
+    description: The KDS line used, e.g. 2026.
+    value: ${{ steps.line.outputs.line }}
+
+runs:
+  using: composite
+  steps:
+    - id: line
+      shell: bash
+      env:
+        LINE: ${{ inputs.kds-line }}
+      run: |
+        if [ -z "$LINE" ]; then
+          LINE="$(sed -nE 's/^ARG KDS_LINE=([0-9]{4})$/\1/p' validator/Dockerfile)"
+        fi
+        if ! [[ "$LINE" =~ ^[0-9]{4}$ ]]; then
+          echo "::error::No KDS line: pass kds-line or set ARG KDS_LINE=<year> in validator/Dockerfile"
+          exit 1
+        fi
+        echo "line=$LINE" >> "$GITHUB_OUTPUT"
+
+    - id: meta
+      uses: docker/metadata-action@v6
+      with:
+        images: ${{ inputs.image }}
+        flavor: |
+          latest=false
+        tags: |
+          type=semver,pattern={{version}},value=${{ inputs.version }},suffix=-kds${{ steps.line.outputs.line }}
+          type=semver,pattern={{major}}.{{minor}},value=${{ inputs.version }},suffix=-kds${{ steps.line.outputs.line }}
+          type=semver,pattern={{major}},value=${{ inputs.version }},suffix=-kds${{ steps.line.outputs.line }}
+          type=raw,value=kds${{ steps.line.outputs.line }}
+          type=sha,suffix=-kds${{ steps.line.outputs.line }}
