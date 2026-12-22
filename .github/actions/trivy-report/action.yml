@@ -1,0 +1,51 @@
+name: Trivy Vulnerability Report
+description: >-
+  Scans a container image with Trivy and reports the findings: SARIF to GitHub code scanning
+  and a per-severity count in the job summary. Report only: findings never fail the job.
+
+inputs:
+  image:
+    required: true
+    description: Image to scan, a local Docker image (mii-fhir-validator:test) or a registry reference.
+  category:
+    required: true
+    description: Code scanning category, so the build and the released image keep separate alerts.
+
+runs:
+  using: composite
+  steps:
+    - uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
+      with:
+        # Trivy release; Renovate updates it (customManagers in renovate.json).
+        version: v0.77.0
+        cache: true
+
+    - name: Scan the image
+      shell: bash
+      env:
+        IMAGE: ${{ inputs.image }}
+        CATEGORY: ${{ inputs.category }}
+      run: |
+        trivy image --exit-code 0 --format json --output "$RUNNER_TEMP/trivy.json" "$IMAGE"
+        trivy convert --format sarif --output "$RUNNER_TEMP/trivy.sarif" "$RUNNER_TEMP/trivy.json"
+        {
+          echo "### Trivy: \`$IMAGE\`"
+          echo
+          echo "| Severity | Findings | With a fixed version |"
+          echo "|---|---:|---:|"
+          jq -r '[.Results[]?.Vulnerabilities[]?] as $v
+            | ("CRITICAL", "HIGH", "MEDIUM", "LOW", "UNKNOWN") as $s
+            | ($v | map(select(.Severity == $s))) as $m
+            | "| \($s) | \($m | length) | \($m | map(select((.FixedVersion // "") != "")) | length) |"' \
+            "$RUNNER_TEMP/trivy.json"
+          echo
+          echo "Report only: findings do not fail the build. Details: Security → Code scanning, category \`$CATEGORY\`."
+        } >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Upload to code scanning
+      # Needs security-events: write; pull requests from forks only get a read-only token.
+      continue-on-error: true
+      uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+      with:
+        sarif_file: ${{ runner.temp }}/trivy.sarif
+        category: ${{ inputs.category }}

@@ -1,0 +1,39 @@
+name: Security Scan
+
+# Weekly Trivy scan of the released image that docker-compose.yml pins, so new CVEs in an image
+# that is already deployed at the sites show up under Security → Code scanning. Report only.
+# Scheduled runs use the default branch (main), i.e. the latest release.
+
+on:
+  schedule:
+    - cron: '23 5 * * 1' # Mondays 05:23 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  security-events: write
+
+jobs:
+  scan-released-image:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Released image from docker-compose.yml
+        id: image
+        run: |
+          image=$(sed -nE 's#^ +image: (ghcr\.io/medizininformatik-initiative/mii-fhir-validator:[^[:space:]]+)$#\1#p' \
+            docker-compose.yml | sort -u)
+          if [ -z "$image" ] || [ "$(printf '%s\n' "$image" | wc -l)" -ne 1 ]; then
+            echo "::error::expected one validator image tag in docker-compose.yml, got: ${image:-none}"
+            exit 1
+          fi
+          echo "ref=$image" >> "$GITHUB_OUTPUT"
+
+      - name: Scan the released image with Trivy (report only)
+        uses: ./.github/actions/trivy-report
+        with:
+          image: ${{ steps.image.outputs.ref }}
+          category: released-image
