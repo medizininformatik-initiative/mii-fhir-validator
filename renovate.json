@@ -14,6 +14,14 @@
       "matchStrings": ["ARG VALIDATOR_VERSION=(?<currentValue>\\S+)"],
       "depNameTemplate": "hapifhir/org.hl7.fhir.core",
       "datasourceTemplate": "github-releases"
+    },
+    {
+      "description": "Trivy release installed by the trivy-report action",
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/actions/trivy-report/action\\.yml$/"],
+      "matchStrings": ["version: (?<currentValue>v\\d+\\.\\d+\\.\\d+)"],
+      "depNameTemplate": "aquasecurity/trivy",
+      "datasourceTemplate": "github-releases"
     }
   ],
   "packageRules": [

@@ -153,6 +153,23 @@ Every `FROM` in `validator/Dockerfile` names a tag and a digest (`image:tag@sha2
 
 The validator image tag in `docker-compose.yml` is excluded; the release process bumps it.
 
+## SBOM and Vulnerability Scans
+
+Site-facing details are on the [Security](./security.md) page. In CI:
+
+| Where | What | Result |
+|---|---|---|
+| `build.yml`, `build` job | Trivy scan of the freshly built image (`.github/actions/trivy-report`) | Job summary (count per severity) and code scanning, category `image-build` |
+| `security-scan.yml`, weekly and on demand | Trivy scan of the image tag pinned in `docker-compose.yml`, on `main` the latest release | Code scanning, category `released-image` |
+| `build.yml`, `push-image` job (tags only) | BuildKit SBOM (SPDX, Syft) and `provenance: mode=max` attestations; the SBOMs are extracted, checked for the `openjdk` and `org.hl7.fhir.validation.cli` packages, and attached to the draft release | GHCR attestations, release assets `mii-fhir-validator-<version>-linux-<arch>.spdx.json` |
+
+The Trivy scans are report-only (`--exit-code 0`) and never fail a build. The Trivy version is
+set in `.github/actions/trivy-report/action.yml`; Renovate updates it. Code scanning uploads from
+fork pull requests fail for lack of permissions and are skipped.
+
+The SBOM does not list the libraries built into `validator_cli.jar`; Syft only sees the jar
+itself.
+
 ## Troubleshooting
 
 - **`skip: <tool> not installed` in `make lint`:** the linter is missing locally and was skipped. CI does not skip it. Install it, or run `make lint STRICT=1` to see what CI sees.
