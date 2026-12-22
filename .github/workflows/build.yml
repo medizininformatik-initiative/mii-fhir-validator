@@ -40,6 +40,8 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Scan the image with Trivy (report only)
+        # build is a required check: a failed Trivy install or database download must not block merges.
+        continue-on-error: true
         uses: ./.github/actions/trivy-report
         with:
           image: mii-fhir-validator:test

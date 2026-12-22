@@ -48,6 +48,12 @@ library cannot be checked with the SBOM yet. Check the validator version against
 advisory instead.
 :::
 
+::: warning Trivy does not check the Java runtime
+Trivy does not recognize the Java runtime in this image, so a clean Trivy report says nothing
+about Java vulnerabilities such as CVE-2026-114938. Look up the `openjdk` version in the SBOM as
+shown above and compare it with the advisory.
+:::
+
 ## What the Project Does
 
 - **Pinned base images.** Every `FROM` in `validator/Dockerfile` is pinned by digest, so an image
@@ -57,8 +63,9 @@ advisory instead.
   documentation tooling. This keeps the next release current; it does not change images that are
   already deployed. Update to the latest release to get the fixes.
 - **Vulnerability scans with Trivy.** CI scans every built image, and a weekly job scans the
-  latest released image, so new advisories for deployed images are noticed. The results go to
-  the repository's code scanning alerts. The scans report; they do not block builds, because many
-  findings are in upstream components (validator jar, Java runtime) and need an upstream fix.
+  latest released image, so new advisories for its operating system packages and the validator
+  jar are noticed. The Java runtime is not covered (see above); its updates come through
+  Renovate. The results go to the repository's code scanning alerts. The scans report; they do
+  not block builds, because many findings are in upstream components and need an upstream fix.
 - **Known issues and workarounds** are documented where the setting lives, e.g. CVE-2026-114938
   under [`JAVA_OPTS`](./configuration.md#java-opts).

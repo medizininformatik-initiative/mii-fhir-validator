@@ -167,8 +167,15 @@ The Trivy scans are report-only (`--exit-code 0`) and never fail a build. The Tr
 set in `.github/actions/trivy-report/action.yml`; Renovate updates it. Code scanning uploads from
 fork pull requests fail for lack of permissions and are skipped.
 
-The SBOM does not list the libraries built into `validator_cli.jar`; Syft only sees the jar
-itself.
+The scan step in `build.yml` also has `continue-on-error`, because `build` is a required check and
+a failed Trivy install or database download must not block merges. The weekly scan does fail then.
+
+Two gaps to know about:
+
+- Trivy does not recognize the Java runtime in the image: a scan of `0.0.1-alpha.8` (Java
+  17.0.20.1) did not report CVE-2026-114938. Follow the Temurin advisories for Java.
+- The SBOM does not list the libraries built into `validator_cli.jar`; Syft only sees the jar
+  itself.
 
 ## Troubleshooting
 

@@ -33,6 +33,7 @@ docker buildx imagetools inspect ghcr.io/medizininformatik-initiative/mii-fhir-v
 jq -r '.packages[] | select(.name == "openjdk") | .versionInfo' sbom.spdx.json
 ```
 
+Trivy does not check the Java runtime; compare the `openjdk` version with the advisory yourself.
 For images without an SBOM, check the Java runtime directly:
 `docker run --rm --entrypoint java <image> -version`.
 
