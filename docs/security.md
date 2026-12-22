@@ -14,10 +14,16 @@ available in two places:
 | Where | How to get it |
 |---|---|
 | GitHub release assets | `mii-fhir-validator-<version>-linux-amd64.spdx.json` and `…-linux-arm64.spdx.json` on the release page |
-| Image attestation in GHCR | `docker buildx imagetools inspect ghcr.io/medizininformatik-initiative/mii-fhir-validator:<version> --format '{{ json (index .SBOM "linux/amd64").SPDX }}'` |
+| Image attestation in GHCR | `docker buildx imagetools inspect`, see below |
 
-The registry also holds a provenance attestation (how and from which commit the image was built):
-`--format '{{ json (index .Provenance "linux/amd64").SLSA }}'`.
+The registry also holds a provenance attestation (how and from which commit the image was built).
+To read both from GHCR:
+
+```bash
+IMAGE=ghcr.io/medizininformatik-initiative/mii-fhir-validator:<version>
+docker buildx imagetools inspect "$IMAGE" --format '{{ json (index .SBOM "linux/amd64").SPDX }}'
+docker buildx imagetools inspect "$IMAGE" --format '{{ json (index .Provenance "linux/amd64").SLSA }}'
+```
 
 Images released before this page existed have no SBOM.
 
