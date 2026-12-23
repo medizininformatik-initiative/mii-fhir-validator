@@ -15,7 +15,11 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    
+    permissions:
+      contents: read
+      actions: read
+      security-events: write # Trivy SARIF upload to code scanning
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -84,6 +88,14 @@ jobs:
           tags: mii-fhir-validator:test
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Scan the image with Trivy (report only)
+        # build is a required check: a failed Trivy install or database download must not block merges.
+        continue-on-error: true
+        uses: ./.github/actions/trivy-report
+        with:
+          image: mii-fhir-validator:test
+          category: image-build
 
       - name: Test the entrypoint baked into the image
         # Asserts exit status and error message per misconfiguration, plus argument and cache handling.
@@ -229,7 +241,7 @@ jobs:
           expect 200 "$V/openapi.json"
           PATHS=$(jq -c '.paths | keys' /tmp/expect-body)
           [ "$PATHS" = '["/health","/openapi.json","/validateResource"]' ] || { echo "ERROR: /openapi.json is not our spec: $PATHS"; exit 1; }
-          # Every other context the validator registers (6.9.11; 7.x adds /fhirpath/check), both methods.
+          # Every other context the validator registers (6.9.12; 7.x adds /fhirpath/check), both methods.
           for path in /fhirpath /fhirpath/check /matchetype /testdata /loadIG /convert /snapshot /narrative \
                       /transform /version /compile /docs /redoc /txTest /stop / /validateResource/ /_ready; do
             expect 404 "$V$path"
@@ -293,9 +305,9 @@ jobs:
     runs-on: ubuntu-latest
     if: ${{ github.ref_type == 'tag' }}
     permissions:
-      contents: read
+      contents: write # attach the SBOMs to the draft release
       packages: write
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -332,6 +344,7 @@ jobs:
           image: ghcr.io/${{ github.repository }}
 
       - name: Build and push
+        id: push
         uses: docker/build-push-action@v7
         with:
           context: .
@@ -342,3 +355,45 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          # SPDX SBOM (BuildKit's Syft scanner) and full provenance, attached per platform as
+          # attestations in GHCR; sites read them with docker buildx imagetools inspect.
+          sbom: true
+          provenance: mode=max
+
+      - name: Extract the SBOMs and check their content
+        # The same SBOMs as release assets, for sites that scan files (trivy sbom, grype)
+        # instead of registries. The check makes sure the JRE and the validator jar are listed,
+        # the two components sites most often need to look up (e.g. CVE-2026-114938).
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}@${{ steps.push.outputs.digest }}
+        run: |
+          mkdir -p sbom
+          for arch in amd64 arm64; do
+            out="sbom/mii-fhir-validator-${GITHUB_REF_NAME#v}-linux-${arch}.spdx.json"
+            docker buildx imagetools inspect "$IMAGE" \
+              --format "{{ json (index .SBOM \"linux/${arch}\").SPDX }}" > "$out"
+            jq -e '.spdxVersion | startswith("SPDX-")' "$out" > /dev/null \
+              || { echo "ERROR: $out is not an SPDX document"; exit 1; }
+            # Package names as Syft reports them: the JRE from /opt/java/openjdk/release, the
+            # validator from the manifest of /app/validator_cli.jar.
+            for name in openjdk org.hl7.fhir.validation.cli; do
+              version=$(jq -r --arg n "$name" '[.packages[] | select(.name == $n) | .versionInfo][0] // empty' "$out")
+              [ -n "$version" ] || { echo "ERROR: $out has no package $name"; exit 1; }
+              echo "$out: $name $version"
+            done
+            echo "$out: $(jq '.packages | length' "$out") packages"
+          done
+
+      - name: Attach the SBOMs to the release
+        # release.yml creates the draft release for the same tag; it normally exists long before
+        # this job runs, the retries only cover a slow release run.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            if gh release upload "$GITHUB_REF_NAME" sbom/*.spdx.json --clobber; then exit 0; fi
+            echo "Release $GITHUB_REF_NAME not available yet, retrying in 30 s ($i/10)"
+            sleep 30
+          done
+          echo "ERROR: could not attach the SBOMs to release $GITHUB_REF_NAME"
+          exit 1

@@ -55,7 +55,7 @@ Since validator 6.10, Server-Side Request Forgery (SSRF) protection refuses conn
 
 Allowed values are `true` and `false` in lowercase. Unset or empty means `true`. Any other value stops the container at startup with `Error: TX_SERVER_ALLOW_PRIVATE_NETWORK must be true or false.`
 
-The validator image currently ships validator 6.9.11, which has no SSRF protection and ignores `allowPrivateNetwork`. The setting takes effect once the image moves to 6.10 or later.
+The validator image currently ships validator 6.9.12, which has no SSRF protection and ignores `allowPrivateNetwork`. The setting takes effect once the image moves to 6.10 or later.
 
 Don't switch the protection off globally with the validator option `-ssrf-protection-enabled false`. That would also allow private addresses for every URL that validated content points to.
 

@@ -62,6 +62,11 @@ export default withMermaid({
                 activeMatch: '^/$'
             },
             {
+                text: 'Security',
+                link: '/security.md',
+                activeMatch: '^/$'
+            },
+            {
                 text: 'Development Setup',
                 link: '/dev.md',
                 activeMatch: '^/$'

@@ -21,7 +21,9 @@ renovate.json         dependency update PRs against develop (base images, valida
 tests/                hooks/, runner/, snomed/, entrypoint/: fast tests without a terminology stack
 nginx/                mTLS proxy to ontoserver.mii-termserv.de; certs/ holds client keys (secret)
 docs/                 VitePress site; public/openapi.yaml documents the validator HTTP API
-.github/              workflows, test-resources/*.json (validated in CI), docker-compose.ci.yml
+.github/              workflows, actions/ (snomed-ct-download, trivy-report), test-resources/*.json
+                      (validated in CI), docker-compose.ci.yml
+SECURITY.md           vulnerability reporting, SBOM lookup for sites (details in docs/security.md)
 .claude/              settings.json, hooks/, skills/ (also exposed to Codex via .agents/skills/)
 ```
 
@@ -73,6 +75,10 @@ docs/                 VitePress site; public/openapi.yaml documents the validato
   (`auth_request` to the validator on every call, never `return`), `GET /openapi.json` (built
   from `docs/public/openapi.yaml` in a pinned `yq` stage), everything else 404/405. Opening a
   route is a deliberate API decision (#21, Hyrum's Law); `build.yml` asserts the blocked list.
+- Supply chain: `build.yml` scans the built image with Trivy (`.github/actions/trivy-report`,
+  report only, SARIF to code scanning); `security-scan.yml` scans the compose-pinned release weekly.
+  On a tag, `push-image` adds SBOM (SPDX) and provenance attestations, checks the SBOM for
+  `openjdk` and `org.hl7.fhir.validation.cli`, and attaches it to the draft release.
 - Both validator services share one image and `container_name: fhir-validator`.
 
 ## Conventions not enforced by tooling
