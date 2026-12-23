@@ -19,7 +19,7 @@ jobs:
     - name: Set up Node.js
       uses: actions/setup-node@v7
       with:
-        node-version: '20'
+        node-version: '26'
         
     - name: Download MII terminology packages
       run: ./scripts/terminology/get-mii-terminology.sh install
