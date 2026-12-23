@@ -44,5 +44,6 @@ GitHub release, prerelease if the version contains `-`). The Git tag has no line
    git push origin vX.Y.Z
    ```
    Then, once `build.yml` has finished for the tag: check that the draft release has the two
-   SBOM assets (`mii-fhir-validator-X.Y.Z-linux-amd64.spdx.json`, `…-linux-arm64.spdx.json`;
-   `gh release view vX.Y.Z --json assets -q '.assets[].name'`), review it and publish it.
+   SBOM assets (`mii-fhir-validator-X.Y.Z-kds2026-linux-amd64.spdx.json`,
+   `…-linux-arm64.spdx.json`; `gh release view vX.Y.Z --json assets -q '.assets[].name'`),
+   review it and publish it.

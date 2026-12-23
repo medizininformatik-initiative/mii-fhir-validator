@@ -364,12 +364,14 @@ jobs:
         # The same SBOMs as release assets, for sites that scan files (trivy sbom, grype)
         # instead of registries. The check makes sure the JRE and the validator jar are listed,
         # the two components sites most often need to look up (e.g. CVE-2026-114938).
+        # The file names carry the KDS line like the image tags (#31).
         env:
           IMAGE: ghcr.io/${{ github.repository }}@${{ steps.push.outputs.digest }}
+          LINE: ${{ steps.meta.outputs.kds-line }}
         run: |
           mkdir -p sbom
           for arch in amd64 arm64; do
-            out="sbom/mii-fhir-validator-${GITHUB_REF_NAME#v}-linux-${arch}.spdx.json"
+            out="sbom/mii-fhir-validator-${GITHUB_REF_NAME#v}-kds${LINE}-linux-${arch}.spdx.json"
             docker buildx imagetools inspect "$IMAGE" \
               --format "{{ json (index .SBOM \"linux/${arch}\").SPDX }}" > "$out"
             jq -e '.spdxVersion | startswith("SPDX-")' "$out" > /dev/null \

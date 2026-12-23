@@ -21,14 +21,14 @@ reporting a problem in an older image.
 Every release from this point on publishes a Software Bill of Materials (SBOM, SPDX JSON) for
 each platform, in two places:
 
-- as release assets, e.g. `mii-fhir-validator-<version>-linux-amd64.spdx.json`;
+- as release assets, e.g. `mii-fhir-validator-<version>-kds2026-linux-amd64.spdx.json`;
 - as an attestation on the image in GHCR.
 
 Scan the SBOM for known vulnerabilities, or look up single components:
 
 ```bash
-trivy sbom mii-fhir-validator-<version>-linux-amd64.spdx.json
-docker buildx imagetools inspect ghcr.io/medizininformatik-initiative/mii-fhir-validator:<version> \
+trivy sbom mii-fhir-validator-<version>-kds2026-linux-amd64.spdx.json
+docker buildx imagetools inspect ghcr.io/medizininformatik-initiative/mii-fhir-validator:<version>-kds2026 \
   --format '{{ json (index .SBOM "linux/amd64").SPDX }}' > sbom.spdx.json
 jq -r '.packages[] | select(.name == "openjdk") | .versionInfo' sbom.spdx.json
 ```
