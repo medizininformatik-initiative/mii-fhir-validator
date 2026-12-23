@@ -161,7 +161,7 @@ Site-facing details are on the [Security](./security.md) page. In CI:
 |---|---|---|
 | `build.yml`, `build` job | Trivy scan of the freshly built image (`.github/actions/trivy-report`) | Job summary (count per severity) and code scanning, category `image-build` |
 | `security-scan.yml`, weekly and on demand | Trivy scan of the image tag pinned in `docker-compose.yml`, on `main` the latest release | Code scanning, category `released-image` |
-| `build.yml`, `push-image` job (tags only) | BuildKit SBOM (SPDX, Syft) and `provenance: mode=max` attestations; the SBOMs are extracted, checked for the `openjdk` and `org.hl7.fhir.validation.cli` packages, and attached to the draft release | GHCR attestations, release assets `mii-fhir-validator-<version>-linux-<arch>.spdx.json` |
+| `build.yml`, `push-image` job (tags only) | BuildKit SBOM (SPDX, Syft) and `provenance: mode=max` attestations; the SBOMs are extracted, checked for the `openjdk` and `org.hl7.fhir.validation.cli` packages, and attached to the draft release | GHCR attestations, release assets `mii-fhir-validator-<version>-kds<line>-linux-<arch>.spdx.json` |
 
 The Trivy scans are report-only (`--exit-code 0`) and never fail a build. The Trivy version is
 set in `.github/actions/trivy-report/action.yml`; Renovate updates it. Code scanning uploads from

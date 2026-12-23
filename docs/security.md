@@ -13,14 +13,14 @@ available in two places:
 
 | Where | How to get it |
 |---|---|
-| GitHub release assets | `mii-fhir-validator-<version>-linux-amd64.spdx.json` and `…-linux-arm64.spdx.json` on the release page |
+| GitHub release assets | `mii-fhir-validator-<version>-kds2026-linux-amd64.spdx.json` and `…-linux-arm64.spdx.json` on the release page |
 | Image attestation in GHCR | `docker buildx imagetools inspect`, see below |
 
 The registry also holds a provenance attestation (how and from which commit the image was built).
 To read both from GHCR:
 
 ```bash
-IMAGE=ghcr.io/medizininformatik-initiative/mii-fhir-validator:<version>
+IMAGE=ghcr.io/medizininformatik-initiative/mii-fhir-validator:<version>-kds2026
 docker buildx imagetools inspect "$IMAGE" --format '{{ json (index .SBOM "linux/amd64").SPDX }}'
 docker buildx imagetools inspect "$IMAGE" --format '{{ json (index .Provenance "linux/amd64").SLSA }}'
 ```
@@ -33,15 +33,15 @@ Any scanner that reads SPDX works, for example [Trivy](https://trivy.dev) or
 [Grype](https://github.com/anchore/grype):
 
 ```bash
-trivy sbom mii-fhir-validator-<version>-linux-amd64.spdx.json
-grype sbom:mii-fhir-validator-<version>-linux-amd64.spdx.json
+trivy sbom mii-fhir-validator-<version>-kds2026-linux-amd64.spdx.json
+grype sbom:mii-fhir-validator-<version>-kds2026-linux-amd64.spdx.json
 ```
 
 To look up a single component, e.g. after an advisory for the Java runtime:
 
 ```bash
 jq -r '.packages[] | select(.name == "openjdk" or .name == "org.hl7.fhir.validation.cli")
-  | "\(.name) \(.versionInfo)"' mii-fhir-validator-<version>-linux-amd64.spdx.json
+  | "\(.name) \(.versionInfo)"' mii-fhir-validator-<version>-kds2026-linux-amd64.spdx.json
 ```
 
 For an image without an SBOM, check the Java runtime directly:

@@ -29,7 +29,12 @@ COPY THIRD_PARTY_NOTICES.md /licenses/THIRD_PARTY_NOTICES.md
 # Copy validator JAR
 COPY --from=fetch-validator /validator_cli.jar /app/validator_cli.jar
 
-# IG list as build argument (keep in sync with IG_PARAMS in .env.default)
+# KDS release line of IG_LIST (#31). Image tags carry it as a suffix (0.1.0-kds2026) plus the
+# floating tag kds2026 (.github/actions/image-tags); make check-sync compares it with compose.
+ARG KDS_LINE=2026
+LABEL de.medizininformatik-initiative.kds-line="${KDS_LINE}"
+
+# IG list as build argument (keep in sync with the IG table in docs/overview.md)
 ARG IG_LIST="-ig de.basisprofil.r4#1.5.4 \
   -ig de.medizininformatikinitiative.kerndatensatz.meta#2026.0.0 \
   -ig de.medizininformatikinitiative.kerndatensatz.base#2026.0.1 \

@@ -1,7 +1,9 @@
 #!/bin/bash
 # Checks values that must stay identical across files (see AGENTS.md, "Keep in sync"):
-#   1. IG packages: validator/Dockerfile IG_LIST = .env.default IG_PARAMS = docs/overview.md table
-#   2. Image tag:   both validator services in docker-compose.yml = image refs in README.md, docs/use.md
+#   1. IG packages: validator/Dockerfile IG_LIST = docs/overview.md table; .env.default does not
+#      set IG_PARAMS (it would replace the image's list and so pin the KDS line, #31)
+#   2. Image tag:   both validator services in docker-compose.yml = image refs in README.md, docs/use.md;
+#      the tag ends in the KDS line of validator/Dockerfile (ARG KDS_LINE), e.g. 0.1.0-kds2026
 #   3. Terminology BOM: exact version in scripts/terminology/package.json = docs/overview.md table
 #   4. SNOMED CT release name: docker-compose.yml = CI workflows = snomed-ct-release/README.md
 #   5. Base images: every FROM in validator/Dockerfile names a tag and a digest (#42)
@@ -18,41 +20,50 @@ bad() { echo "FAIL: $1"; failed=1; }
 # 1. IG packages (same packages, same versions, same order)
 dockerfile_igs="$(awk '/^ARG IG_LIST=/{f=1} f{print} f && /"$/ && !/^ARG IG_LIST=/{exit}' validator/Dockerfile |
   grep -oE -- '-ig [^ "\\]+' | sed 's/^-ig //')"
-env_igs="$(grep '^IG_PARAMS=' .env.default | grep -oE -- '-ig [^ "]+' | sed 's/^-ig //')"
 docs_igs="$(grep -E '^\| `de\.[^`]+` \| `[^`]+` \|' docs/overview.md | sed -E 's/^\| `([^`]+)` \| `([^`]+)` \|.*/\1#\2/')"
 
 if [[ -z "$dockerfile_igs" ]]; then
   bad "no IG packages found in ARG IG_LIST of validator/Dockerfile"
-elif [[ "$dockerfile_igs" != "$env_igs" ]]; then
-  bad "IG_LIST (validator/Dockerfile) and IG_PARAMS (.env.default) differ:"
-  diff <(echo "$dockerfile_igs") <(echo "$env_igs") | sed 's/^/      /'
-else
-  ok "IG_LIST = IG_PARAMS ($(wc -l <<<"$dockerfile_igs" | tr -d ' ') packages)"
-fi
-if [[ "$(sort <<<"$dockerfile_igs")" != "$(sort <<<"$docs_igs")" ]]; then
+elif [[ "$(sort <<<"$dockerfile_igs")" != "$(sort <<<"$docs_igs")" ]]; then
   bad "IG table in docs/overview.md differs from IG_LIST (< Dockerfile, > docs):"
   diff <(sort <<<"$dockerfile_igs") <(sort <<<"$docs_igs") | sed 's/^/      /'
 else
-  ok "IG table in docs/overview.md = IG_LIST"
+  ok "IG table in docs/overview.md = IG_LIST ($(wc -l <<<"$dockerfile_igs" | tr -d ' ') packages)"
+fi
+# An active IG_PARAMS in .env.default is copied into every .env and silently keeps its IG list
+# when the image's KDS line changes (#31). Only a commented-out example is allowed.
+if grep -qE '^[[:space:]]*(export[[:space:]]+)?IG_PARAMS=' .env.default; then
+  bad ".env.default sets IG_PARAMS; keep it commented out so the image's KDS line applies (#31)"
+else
+  ok ".env.default does not set IG_PARAMS"
 fi
 
 # 2. Image tag
+kds_line="$(sed -nE 's/^ARG KDS_LINE=([0-9]{4})$/\1/p' validator/Dockerfile)"
 image_re='ghcr\.io/medizininformatik-initiative/mii-fhir-validator:[A-Za-z0-9._-]+'
 compose_tags="$(grep -oE "$image_re" docker-compose.yml | sed 's/.*://' | sort -u)"
 compose_count="$(grep -cE "$image_re" docker-compose.yml)"
-if [[ "$compose_count" -ne 2 || "$(wc -l <<<"$compose_tags" | tr -d ' ')" -ne 1 ]]; then
+if [[ -z "$kds_line" ]]; then
+  bad "validator/Dockerfile has no ARG KDS_LINE=<year> (#31)"
+elif [[ "$compose_count" -ne 2 || "$(wc -l <<<"$compose_tags" | tr -d ' ')" -ne 1 ]]; then
   bad "docker-compose.yml must reference one image tag in both validator services, found: $(echo $compose_tags) ($compose_count refs)"
 else
-  ok "docker-compose.yml image tag $compose_tags (both validator services)"
+  # Releases up to 0.0.1-alpha.10 predate the line suffix; every later tag ends in -kds<line>.
+  if [[ "$compose_tags" == *-kds"$kds_line" || "$compose_tags" =~ ^0\.0\.1-alpha\.([1-9]|10)$ ]]; then
+    ok "docker-compose.yml image tag $compose_tags (both validator services, KDS line $kds_line)"
+  else
+    bad "docker-compose.yml image tag $compose_tags does not end in -kds$kds_line (ARG KDS_LINE in validator/Dockerfile)"
+  fi
   docs_ok=1
   for f in README.md docs/use.md; do
-    other="$(grep -oE "$image_re" "$f" | sed 's/.*://' | sort -u | grep -vxF "$compose_tags")"
+    # The floating line tag (kds2026) may be documented next to the pinned one.
+    other="$(grep -oE "$image_re" "$f" | sed 's/.*://' | sort -u | grep -vxF -e "$compose_tags" -e "kds$kds_line")"
     if [[ -n "$other" ]]; then
-      bad "$f references image tag(s) $(echo $other), expected $compose_tags"
+      bad "$f references image tag(s) $(echo $other), expected $compose_tags or kds$kds_line"
       docs_ok=0
     fi
   done
-  [[ $docs_ok -eq 1 ]] && ok "image refs in README.md and docs/use.md = $compose_tags"
+  [[ $docs_ok -eq 1 ]] && ok "image refs in README.md and docs/use.md = $compose_tags / kds$kds_line"
 fi
 
 # 3. Terminology BOM
