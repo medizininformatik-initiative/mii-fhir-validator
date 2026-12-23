@@ -118,7 +118,7 @@ FHIR_SETTINGS_ARG=""
 
 # fhir-settings.json: one server entry for TX_SERVER when it uses plain http://, has basic auth
 # credentials, or may resolve to a private address (validator 6.10+ refuses private addresses
-# unless the entry has allowPrivateNetwork; 6.9.11 ignores the key). The validator matches the
+# unless the entry has allowPrivateNetwork; 6.9.12 ignores the key). The validator matches the
 # entry by scheme, host, port and path prefix. An explicit -fhir-settings file takes precedence
 # over fhir.settings.path and ~/.fhir/fhir-settings.json.
 if [ -n "${TX_SERVER:-}" ]; then

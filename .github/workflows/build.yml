@@ -191,7 +191,7 @@ jobs:
           expect 200 "$V/openapi.json"
           PATHS=$(jq -c '.paths | keys' /tmp/expect-body)
           [ "$PATHS" = '["/health","/openapi.json","/validateResource"]' ] || { echo "ERROR: /openapi.json is not our spec: $PATHS"; exit 1; }
-          # Every other context the validator registers (6.9.11; 7.x adds /fhirpath/check), both methods.
+          # Every other context the validator registers (6.9.12; 7.x adds /fhirpath/check), both methods.
           for path in /fhirpath /fhirpath/check /matchetype /testdata /loadIG /convert /snapshot /narrative \
                       /transform /version /compile /docs /redoc /txTest /stop / /validateResource/ /_ready; do
             expect 404 "$V$path"
